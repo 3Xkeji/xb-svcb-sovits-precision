@@ -1,0 +1,170 @@
+{
+  "id": "com.xbsvcb.sovits-precision",
+  "name": "So-VITS 模型精度转换",
+  "version": "1.5.0",
+  "description": "在 fp32 与 fp16 之间双向切换 So-VITS-SVC 的 model.pth、diff_model.pt 与配置文件；自带页面（三语、文件浏览、实时进度）。创作者：3X科技 · DeepSeek（AI 协作）。",
+  "author": "3X科技 · DeepSeek（AI 协作）",
+  "runtime": "hybrid",
+  "python": {
+    "entry": "plugin.py"
+  },
+  "frontend": {
+    "entry": "dist/frontend/index.html"
+  },
+  "permissions": [
+    "python.execute",
+    "filesystem.plugin",
+    "filesystem.data",
+    "process"
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "title": "模型精度转换",
+      "description": "用法：①填模型目录 ②选目标精度（fp16 省显存 / fp32 高精度）③选计算设备（CPU / N 卡 / A 卡）④点环境自检 ⑤点开始转换 ⑥点查看进度。源文件可以是 model.pth，也可以是上次转出的 *_fp16 / *_fp32；配置会一起改写。",
+      "fields": [
+        {
+          "id": "model_dir",
+          "label": "模型目录",
+          "type": "text",
+          "placeholder": "G:\\So-VITS-SVC_天童爱丽丝",
+          "help": "目录中放 model.pth、diff_model.pt、config.json、config.yaml；已转换过的 model_fp16.pth / model_fp32.pth 也能作为源文件"
+        },
+        {
+          "id": "target",
+          "label": "目标精度",
+          "type": "select",
+          "default": "fp32",
+          "options": [
+            {
+              "label": "fp32（高精度，最稳，推荐）",
+              "value": "fp32"
+            },
+            {
+              "label": "fp16（省显存，加载更快）",
+              "value": "fp16"
+            }
+          ],
+          "help": "只支持 fp32 与 fp16 双向互转；已有 *_fp16 / *_fp32 文件也会被当成源文件"
+        },
+        {
+          "id": "device",
+          "label": "计算设备",
+          "type": "select",
+          "default": "auto",
+          "options": [
+            {
+              "label": "自动（有显卡就用 GPU）",
+              "value": "auto"
+            },
+            {
+              "label": "CPU",
+              "value": "cpu"
+            },
+            {
+              "label": "NVIDIA 显卡（CUDA）",
+              "value": "nvidia"
+            },
+            {
+              "label": "AMD 显卡（ROCm）",
+              "value": "amd"
+            }
+          ],
+          "help": "转 dtype 主要受磁盘读写限制，GPU 不会更快；需要解释器里是对应版本的 torch，显存不足会自动退回 CPU"
+        },
+        {
+          "id": "interpreter",
+          "label": "Python 解释器（可选）",
+          "type": "text",
+          "placeholder": "留空自动检测",
+          "help": "必须能 import torch，例如 G:\\XB-SVCB\\.venv-svc\\Scripts\\python.exe"
+        },
+        {
+          "id": "backup",
+          "label": "改写配置前备份 .bak",
+          "type": "switch",
+          "default": true,
+          "help": "只备份第一次，后续保留最初版本"
+        },
+        {
+          "id": "write_dtype_keys",
+          "label": "同时改写 half_type / amp_dtype",
+          "type": "switch",
+          "default": true,
+          "help": "仅当目标为 fp16 时改写 half_type / amp_dtype 为 fp16；fp32 目标会保留原值，避免非法值"
+        },
+        {
+          "id": "include_cluster",
+          "label": "同时转换 kmeans / cluster 权重",
+          "type": "switch",
+          "default": true,
+          "help": "聚类质心仍是 fp16 时容易出现 dtype 不匹配"
+        },
+        {
+          "id": "job_id",
+          "label": "任务 ID（可选）",
+          "type": "text",
+          "placeholder": "留空查看最近一次任务",
+          "help": "格式如 20261107-165500"
+        }
+      ],
+      "actions": [
+        "probe",
+        "start",
+        "status",
+        "cancel"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "probe",
+      "label": "环境自检",
+      "type": "python",
+      "handler": "probe_env"
+    },
+    {
+      "id": "start",
+      "label": "开始转换",
+      "type": "python",
+      "handler": "start"
+    },
+    {
+      "id": "status",
+      "label": "查看进度",
+      "type": "python",
+      "handler": "status"
+    },
+    {
+      "id": "cancel",
+      "label": "取消任务",
+      "type": "python",
+      "handler": "cancel"
+    },
+    {
+      "id": "labels",
+      "label": "界面文案 / UI labels",
+      "type": "python",
+      "handler": "ui"
+    },
+    {
+      "id": "live",
+      "label": "实时进度",
+      "type": "python",
+      "handler": "live"
+    },
+    {
+      "id": "browse",
+      "label": "浏览文件",
+      "type": "python",
+      "handler": "browse"
+    },
+    {
+      "id": "copyin",
+      "label": "复制文件",
+      "type": "python",
+      "handler": "copyin"
+    }
+  ],
+  "workflow": {}
+}

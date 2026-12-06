@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>XB-SVCB Plugin</title>
+<style>
+  :root {
+    --xb-bg: #0b1020;
+    --xb-panel: rgba(255, 255, 255, 0.045);
+    --xb-border: rgba(120, 220, 255, 0.22);
+    --xb-text: #eaf6ff;
+    --xb-muted: #9fb2c8;
+    --xb-primary: #7ae8d1;
+    --xb-primary-soft: rgba(122, 232, 209, 0.16);
+    --xb-danger: #ff7b93;
+    --xb-radius: 10px;
+    color-scheme: dark;
+    font-family: Inter, "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    color: var(--xb-text);
+    background:
+      radial-gradient(1100px 520px at 12% -12%, var(--xb-primary-soft), transparent 62%),
+      var(--xb-bg);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .wrap { width: min(1180px, 100%); margin: 0 auto; padding: 20px 22px 56px; }
+  .topbar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--xb-border);
+  }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: .2px; }
+  .brand p { margin: 6px 0 0; color: var(--xb-muted); font-size: 13px; max-width: 760px; }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+    border: 1px solid var(--xb-border); color: var(--xb-muted); font-size: 12px; white-space: nowrap;
+  }
+  .badge.is-host { color: var(--xb-primary); border-color: var(--xb-primary); }
+  select, input[type="text"], input[type="number"], textarea {
+    width: 100%; min-height: 34px; padding: 6px 10px; color: var(--xb-text);
+    background: rgba(0, 0, 0, 0.22); border: 1px solid var(--xb-border);
+    border-radius: 8px; font: inherit; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--xb-primary); }
+  textarea { min-height: 92px; resize: vertical; }
+  .lang-select { width: auto; min-width: 128px; }
+  .notice {
+    margin-top: 14px; padding: 10px 12px; border-radius: var(--xb-radius);
+    border: 1px solid var(--xb-border); background: var(--xb-panel); color: var(--xb-muted);
+  }
+  .notice.is-error { color: var(--xb-danger); border-color: var(--xb-danger); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 16px; margin-top: 16px; }
+  .card {
+    padding: 18px; border: 1px solid var(--xb-border); border-radius: var(--xb-radius);
+    background: var(--xb-panel); min-width: 0;
+  }
+  .field { display: grid; gap: 5px; margin-bottom: 14px; }
+  .field > label { color: var(--xb-text); font-weight: 600; font-size: 13px; }
+  .field small { color: var(--xb-muted); font-size: 12px; }
+  .field-row { display: flex; align-items: center; gap: 10px; }
+  .switch { width: 42px; height: 24px; accent-color: var(--xb-primary); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
+  button {
+    min-height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--xb-border);
+    color: var(--xb-text); background: rgba(255, 255, 255, 0.06); font: inherit; font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--xb-primary); }
+  button.primary { color: #04121a; background: var(--xb-primary); border-color: var(--xb-primary); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .result-head strong { font-size: 13px; }
+  .result-head button { min-height: 26px; padding: 0 9px; font-size: 12px; }
+  pre.result {
+    margin: 0; min-height: 260px; max-height: 62vh; overflow: auto; padding: 12px;
+    border-radius: 8px; background: rgba(0, 0, 0, 0.26); border: 1px solid var(--xb-border);
+    color: var(--xb-text); font: 12.5px/1.6 ui-monospace, Consolas, "Cascadia Mono", monospace;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  pre.result.is-error { color: var(--xb-danger); }
+  .live-card { margin-top: 16px; }
+  .live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .live-head strong { font-size: 13px; }
+  .live-state { padding: 2px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--xb-border); color: var(--xb-muted); }
+  .live-state.is-running { color: var(--xb-primary); border-color: var(--xb-primary); }
+  .progress { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .progress-bar { height: 100%; width: 0; border-radius: 999px; background: var(--xb-primary); transition: width 0.35s ease; }
+  .live-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; color: var(--xb-muted); font-size: 12px; }
+  .live-log {
+    margin: 0; max-height: 240px; overflow: auto; padding: 10px; border-radius: 8px;
+    background: rgba(0, 0, 0, 0.28); border: 1px solid var(--xb-border); color: var(--xb-muted);
+    font: 12px/1.55 ui-monospace, Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--xb-border); color: var(--xb-muted); font-size: 12px; }
+  .browse-btn { white-space: nowrap; min-height: 34px; padding: 0 10px; }
+  .field-input-row { display: flex; gap: 8px; align-items: center; }
+  .field-input-row > input, .field-input-row > select, .field-input-row > textarea { flex: 1 1 auto; }
+  dialog.browser { border: 0; padding: 0; background: transparent; color: var(--xb-text); width: min(880px, 92vw); }
+  dialog.browser::backdrop { background: rgba(0, 0, 0, 0.55); }
+  .browser-card {
+    display: flex; flex-direction: column; gap: 12px; max-height: 80vh; padding: 16px;
+    border: 1px solid var(--xb-border); border-radius: 12px; background: var(--xb-bg);
+  }
+  .browser-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .browser-head strong { font-size: 15px; }
+  .browser-path { display: flex; gap: 8px; align-items: center; }
+  .browser-path input { flex: 1 1 auto; }
+  .browser-drives { display: flex; flex-wrap: wrap; gap: 6px; }
+  .browser-drives button { min-height: 28px; padding: 0 10px; font-size: 12px; }
+  .browser-list { flex: 1 1 auto; overflow: auto; min-height: 200px; max-height: 46vh; border: 1px solid var(--xb-border); border-radius: 8px; background: rgba(0, 0, 0, 0.22); }
+  .browser-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 12px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); background: transparent; color: var(--xb-text); text-align: left; font: inherit; cursor: pointer; }
+  .browser-row:hover { background: rgba(255, 255, 255, 0.06); }
+  .browser-row.is-dir { font-weight: 600; }
+  .browser-row .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .browser-row .meta { color: var(--xb-muted); font-size: 12px; white-space: nowrap; }
+  .browser-row.is-selected { background: var(--xb-primary-soft); }
+  .browser-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+  .browser-hint { color: var(--xb-muted); font-size: 12px; }
+  @media (max-width: 880px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .wrap { padding: 16px 14px 44px; }
+    .topbar { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="pageTitle">XB-SVCB</h1>
+      <p id="pageDesc"></p>
+    </div>
+    <div class="toolbar">
+      <span id="hostBadge" class="badge">…</span>
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <div class="layout">
+    <section class="card">
+      <div id="fields"></div>
+      <div id="actionRow" class="actions"></div>
+    </section>
+    <section class="card">
+      <div class="result-head">
+        <strong id="resultLabel">Result</strong>
+        <button id="clearResult" type="button">×</button>
+      </div>
+      <pre id="result" class="result"></pre>
+    </section>
+  </div>
+
+  <section id="liveCard" class="card live-card" hidden>
+    <div class="live-head">
+      <strong id="liveTitle">Live</strong>
+      <span id="liveState" class="live-state">…</span>
+    </div>
+    <div class="progress"><div id="liveBar" class="progress-bar"></div></div>
+    <div class="live-meta">
+      <span id="livePercent">0%</span>
+      <span id="liveStage"></span>
+      <span id="liveJob"></span>
+    </div>
+    <pre id="liveLog" class="live-log" hidden></pre>
+  </section>
+
+  <footer class="footer" id="footer"></footer>
+</div>
+
+<dialog class="browser" id="browserDialog">
+  <div class="browser-card">
+    <div class="browser-head">
+      <strong id="browserTitle">Select</strong>
+      <button id="browserClose" type="button">×</button>
+    </div>
+    <div class="browser-path">
+      <button id="browserUp" type="button">↑</button>
+      <input id="browserPath" type="text" spellcheck="false" autocomplete="off">
+      <button id="browserGo" type="button">↵</button>
+      <button id="browserRefresh" type="button">⟳</button>
+    </div>
+    <div class="browser-drives" id="browserDrives"></div>
+    <div class="browser-list" id="browserList"></div>
+    <div class="browser-hint" id="browserHint"></div>
+    <div class="browser-actions">
+      <button id="browserCancel" type="button">Cancel</button>
+      <button id="browserCopy" type="button">Copy in</button>
+      <button id="browserPick" type="button" class="primary">Use</button>
+    </div>
+  </div>
+</dialog>
+
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = function (id) { return document.getElementById(id); };
+  const dom = {
+    title: $('pageTitle'),
+    desc: $('pageDesc'),
+    badge: $('hostBadge'),
+    lang: $('langSelect'),
+    notice: $('notice'),
+    fields: $('fields'),
+    actions: $('actionRow'),
+    resultLabel: $('resultLabel'),
+    result: $('result'),
+    clear: $('clearResult'),
+    liveCard: $('liveCard'),
+    liveTitle: $('liveTitle'),
+    liveState: $('liveState'),
+    liveBar: $('liveBar'),
+    livePercent: $('livePercent'),
+    liveStage: $('liveStage'),
+    liveJob: $('liveJob'),
+    liveLog: $('liveLog'),
+    footer: $('footer'),
+    dialog: $('browserDialog'),
+    browserTitle: $('browserTitle'),
+    browserPath: $('browserPath'),
+    browserUp: $('browserUp'),
+    browserGo: $('browserGo'),
+    browserRefresh: $('browserRefresh'),
+    browserDrives: $('browserDrives'),
+    browserList: $('browserList'),
+    browserHint: $('browserHint'),
+    browserClose: $('browserClose'),
+    browserCancel: $('browserCancel'),
+    browserCopy: $('browserCopy'),
+    browserPick: $('browserPick')
+  };
+
+  const LANGS = ['zh', 'en', 'ja'];
+  const state = {
+    ctx: null,
+    hosted: false,
+    preview: false,
+    lang: 'zh',
+    ui: null,
+    values: {},
+    busy: '',
+    pluginId: '',
+    draftTimer: 0,
+    liveTimer: 0,
+    liveBusy: false,
+    liveData: null,
+    browser: { fieldId: '', mode: 'file', path: '', entries: [], drives: [], selected: '', busy: false }
+  };
+
+  function host() { return window.XBSVCB || null; }
+
+  function applyTheme(variables) {
+    if (!variables || typeof variables !== 'object') return;
+    Object.keys(variables).forEach(function (key) {
+      if (!/^--[A-Za-z0-9_-]+$/.test(key)) return;
+      const value = variables[key];
+      if (typeof value === 'string' || typeof value === 'number') {
+        document.documentElement.style.setProperty(key, String(value));
+      }
+    });
+  }
+
+  function strings(key, fallback) {
+    const table = (state.ui && state.ui.strings) || {};
+    const text = table[key];
+    return typeof text === 'string' && text ? text : fallback;
+  }
+
+  function setNotice(text, isError) {
+    if (!text) {
+      dom.notice.hidden = true;
+      dom.notice.textContent = '';
+      dom.notice.classList.remove('is-error');
+      return;
+    }
+    dom.notice.hidden = false;
+    dom.notice.textContent = text;
+    dom.notice.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function showResult(value, isError) {
+    let text;
+    if (typeof value === 'string') {
+      text = value;
+    } else if (value && typeof value === 'object') {
+      if (typeof value.message === 'string' && value.message) text = value.message;
+      else { try { text = JSON.stringify(value, null, 2); } catch (err) { text = String(value); } }
+    } else if (value === undefined || value === null) {
+      text = '';
+    } else {
+      text = String(value);
+    }
+    dom.result.textContent = text || strings('empty', '—');
+    dom.result.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function fieldById(id) {
+    const fields = (state.ui && state.ui.fields) || [];
+    for (let i = 0; i < fields.length; i += 1) if (fields[i].id === id) return fields[i];
+    return null;
+  }
+
+  function valueOf(field) {
+    if (Object.prototype.hasOwnProperty.call(state.values, field.id)) return state.values[field.id];
+    const fallback = field.default !== undefined ? field.default : (field.type === 'switch' ? false : '');
+    state.values[field.id] = fallback;
+    return fallback;
+  }
+
+  function saveDraft() {
+    if (!state.hosted || state.preview) return;
+    window.clearTimeout(state.draftTimer);
+    state.draftTimer = window.setTimeout(function () {
+      const payload = { lang: state.lang, values: state.values };
+      try {
+        const promise = host().setStorage('draft@' + state.pluginId, payload);
+        if (promise && typeof promise.catch === 'function') promise.catch(function () {});
+      } catch (err) { /* 存储失败不影响使用 */ }
+    }, 500);
+  }
+
+  function renderFields() {
+    dom.fields.textContent = '';
+    const fields = (state.ui && state.ui.fields) || [];
+    fields.forEach(function (field) {
+      const wrap = document.createElement('div');
+      wrap.className = 'field';
+
+      const label = document.createElement('label');
+      label.textContent = field.label || field.id;
+      label.htmlFor = 'field-' + field.id;
+      wrap.appendChild(label);
+
+      let control;
+      if (field.type === 'switch') {
+        const row = document.createElement('div');
+        row.className = 'field-row';
+        control = document.createElement('input');
+        control.type = 'checkbox';
+        control.className = 'switch';
+        control.checked = Boolean(valueOf(field));
+        control.addEventListener('change', function () {
+          state.values[field.id] = control.checked;
+          saveDraft();
+        });
+        row.appendChild(control);
+        wrap.appendChild(row);
+      } else if (field.type === 'select') {
+        control = document.createElement('select');
+        (field.options || []).forEach(function (option) {
+          const node = document.createElement('option');
+          node.value = String(option.value);
+          node.textContent = option.label !== undefined ? String(option.label) : String(option.value);
+          control.appendChild(node);
+        });
+        const current = String(valueOf(field) === undefined ? '' : valueOf(field));
+        if (current !== '' && !Array.prototype.some.call(control.options, function (o) { return o.value === current; })) {
+          const extra = document.createElement('option');
+          extra.value = current;
+          extra.textContent = current;
+          control.appendChild(extra);
+        }
+        control.value = current;
+        control.addEventListener('change', function () {
+          state.values[field.id] = control.value;
+          saveDraft();
+        });
+        wrap.appendChild(control);
+      } else if (field.type === 'textarea') {
+        control = document.createElement('textarea');
+        control.rows = 5;
+        control.value = String(valueOf(field) === undefined ? '' : valueOf(field));
+        if (field.placeholder) control.placeholder = field.placeholder;
+        control.addEventListener('input', function () {
+          state.values[field.id] = control.value;
+          saveDraft();
+        });
+        wrap.appendChild(control);
+      } else {
+        control = document.createElement('input');
+        control.type = field.type === 'number' ? 'number' : 'text';
+        control.value = String(valueOf(field) === undefined ? '' : valueOf(field));
+        if (field.placeholder) control.placeholder = field.placeholder;
+        control.addEventListener('input', function () {
+          state.values[field.id] = control.value;
+          saveDraft();
+        });
+        if (field.browse === 'file' || field.browse === 'dir') {
+          const row = document.createElement('div');
+          row.className = 'field-input-row';
+          row.appendChild(control);
+          const browse = document.createElement('button');
+          browse.type = 'button';
+          browse.className = 'browse-btn';
+          browse.textContent = strings('browse', 'Browse…');
+          browse.title = field.browse === 'dir' ? strings('browseDir', 'Choose folder') : strings('browseFile', 'Choose file');
+          browse.addEventListener('click', function () { openBrowser(field.id, field.browse); });
+          row.appendChild(browse);
+          wrap.appendChild(row);
+        } else {
+          wrap.appendChild(control);
+        }
+      }
+      control.id = 'field-' + field.id;
+
+      if (field.help) {
+        const help = document.createElement('small');
+        help.textContent = field.help;
+        wrap.appendChild(help);
+      }
+      dom.fields.appendChild(wrap);
+    });
+  }
+
+  function renderActions() {
+    dom.actions.textContent = '';
+    const actions = (state.ui && state.ui.actions) || [];
+    actions.forEach(function (action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = state.busy === action.id ? strings('busy', '…') : (action.label || action.id);
+      if (action.primary) button.className = 'primary';
+      button.disabled = Boolean(state.busy) || state.preview;
+      button.addEventListener('click', function () { void runAction(action.id); });
+      dom.actions.appendChild(button);
+    });
+  }
+
+  function render() {
+    const ui = state.ui || {};
+    const page = ui.page || {};
+    const plugin = ui.plugin || {};
+    dom.title.textContent = page.title || plugin.name || 'XB-SVCB';
+    dom.desc.textContent = page.description || plugin.description || '';
+    dom.badge.textContent = state.hosted ? strings('hosted', 'XB-SVCB') : strings('previewBadge', 'Preview');
+    dom.badge.classList.toggle('is-host', state.hosted);
+    dom.resultLabel.textContent = strings('result', 'Result');
+    dom.footer.textContent = strings('credits', '');
+    dom.liveTitle.textContent = strings('liveTitle', 'Live');
+    renderFields();
+    renderActions();
+    renderLive();
+    if (state.preview) setNotice(strings('preview', 'Preview mode: host actions are disabled.'), false);
+  }
+
+  /* ==================== 实时进度 ==================== */
+  function liveConfig() {
+    const live = (state.ui && state.ui.live) || null;
+    if (!live || !live.action) return null;
+    return { action: String(live.action), interval: Number(live.interval_ms) || 1500, jobField: String(live.job_field || '') };
+  }
+
+  function renderLive() {
+    const config = liveConfig();
+    if (!config || !state.liveData) {
+      if (dom.liveCard) dom.liveCard.hidden = !config;
+      return;
+    }
+    const data = state.liveData || {};
+    dom.liveCard.hidden = false;
+    const running = Boolean(data.running);
+    const percent = Math.max(0, Math.min(100, Number(data.percent) || 0));
+    dom.liveBar.style.width = percent + '%';
+    dom.livePercent.textContent = percent + '%';
+    dom.liveStage.textContent = String(data.stage || data.state_label || '');
+    dom.liveJob.textContent = data.job_id ? String(data.job_id) : '';
+    dom.liveState.textContent = String(data.state_label || (running ? strings('liveRunning', 'Running') : strings('liveIdle', 'Idle')));
+    dom.liveState.classList.toggle('is-running', running);
+    const log = String(data.log || '');
+    dom.liveLog.hidden = !log;
+    if (log && dom.liveLog.textContent !== log) {
+      dom.liveLog.textContent = log;
+      dom.liveLog.scrollTop = dom.liveLog.scrollHeight;
+    }
+  }
+
+  async function pollLive() {
+    const config = liveConfig();
+    if (!config || !state.hosted || state.preview || state.liveBusy) return;
+    state.liveBusy = true;
+    try {
+      const payload = { lang: state.lang };
+      if (config.jobField && Object.prototype.hasOwnProperty.call(state.values, config.jobField)) {
+        payload.job_id = state.values[config.jobField];
+      }
+      const data = await host().runAction(config.action, payload);
+      if (data && typeof data === 'object') {
+        state.liveData = data;
+        renderLive();
+      }
+      const running = Boolean(data && data.running);
+      if (!running) stopLive(true);
+    } catch (error) {
+      stopLive(true);
+      dom.liveStage.textContent = error && error.message ? String(error.message) : String(error);
+    } finally {
+      state.liveBusy = false;
+    }
+  }
+
+  function startLive() {
+    const config = liveConfig();
+    if (!config || !state.hosted || state.preview) return;
+    stopLive();
+    void pollLive();
+    state.liveTimer = window.setInterval(function () { void pollLive(); }, Math.max(600, config.interval));
+  }
+
+  function stopLive(keepData) {
+    if (state.liveTimer) {
+      window.clearInterval(state.liveTimer);
+      state.liveTimer = 0;
+    }
+    if (!keepData) state.liveData = null;
+  }
+
+  /* ==================== 文件浏览器 ==================== */
+  function browserMode() {
+    return state.browser.mode === 'dir' ? 'dir' : 'file';
+  }
+
+  function openBrowser(fieldId, mode) {
+    if (!state.hosted || state.preview) {
+      setNotice(strings('preview', 'Preview mode: host actions are disabled.'), false);
+      return;
+    }
+    state.browser.fieldId = fieldId || '';
+    state.browser.mode = mode === 'dir' ? 'dir' : 'file';
+    state.browser.selected = '';
+    state.browser.entries = [];
+    state.browser.drives = [];
+    const current = fieldId && state.values[fieldId] ? String(state.values[fieldId]) : '';
+    state.browser.path = current;
+    dom.browserTitle.textContent = state.browser.mode === 'dir'
+      ? strings('browseDirTitle', 'Choose folder')
+      : strings('browseFileTitle', 'Choose file');
+    dom.browserPick.textContent = state.browser.mode === 'dir'
+      ? strings('useFolder', 'Use this folder')
+      : strings('useFile', 'Use this file');
+    dom.browserHint.textContent = '';
+    if (typeof dom.dialog.showModal === 'function') dom.dialog.showModal();
+    void loadDir(current);
+  }
+
+  function closeBrowser() {
+    if (typeof dom.dialog.close === 'function' && dom.dialog.open) dom.dialog.close();
+  }
+
+  async function loadDir(path) {
+    if (!state.hosted || state.preview) return;
+    state.browser.busy = true;
+    dom.browserHint.textContent = strings('loading', 'Loading…');
+    try {
+      const data = await host().runAction('browse', { lang: state.lang, path: path || '', mode: browserMode() });
+      state.browser.path = String(data.path || '');
+      state.browser.entries = Array.isArray(data.entries) ? data.entries : [];
+      state.browser.drives = Array.isArray(data.drives) ? data.drives : [];
+      state.browser.selected = '';
+      dom.browserPath.value = state.browser.path;
+      dom.browserHint.textContent = data.error ? String(data.error) : strings('browseHint', '');
+      renderBrowser();
+    } catch (error) {
+      dom.browserHint.textContent = error && error.message ? String(error.message) : String(error);
+    } finally {
+      state.browser.busy = false;
+    }
+  }
+
+  function renderBrowser() {
+    dom.browserDrives.textContent = '';
+    state.browser.drives.forEach(function (drive) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = String(drive.label || drive.path);
+      button.title = String(drive.path || '');
+      button.addEventListener('click', function () { void loadDir(drive.path); });
+      dom.browserDrives.appendChild(button);
+    });
+
+    dom.browserList.textContent = '';
+    const entries = state.browser.entries.slice().sort(function (a, b) {
+      if (Boolean(a.dir) !== Boolean(b.dir)) return a.dir ? -1 : 1;
+      return String(a.name).localeCompare(String(b.name));
+    });
+    if (!entries.length) {
+      const empty = document.createElement('div');
+      empty.className = 'browser-row';
+      empty.textContent = strings('emptyDir', 'Empty folder');
+      dom.browserList.appendChild(empty);
+      return;
+    }
+    entries.forEach(function (entry) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'browser-row' + (entry.dir ? ' is-dir' : '');
+      if (entry.path === state.browser.selected) row.classList.add('is-selected');
+      const icon = document.createElement('span');
+      icon.textContent = entry.dir ? '📁' : '📄';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = String(entry.name || entry.path);
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = entry.dir ? '' : formatSize(entry.size);
+      row.appendChild(icon);
+      row.appendChild(name);
+      row.appendChild(meta);
+      row.addEventListener('click', function () {
+        if (entry.dir) {
+          if (state.browser.mode === 'dir') {
+            state.browser.selected = entry.path;
+            dom.browserHint.textContent = String(entry.path);
+            renderBrowser();
+          } else {
+            void loadDir(entry.path);
+          }
+          return;
+        }
+        state.browser.selected = entry.path;
+        dom.browserHint.textContent = String(entry.path);
+        renderBrowser();
+      });
+      row.addEventListener('dblclick', function () {
+        if (!entry.dir) { void pickBrowser(false); }
+      });
+      dom.browserList.appendChild(row);
+    });
+  }
+
+  function formatSize(value) {
+    const size = Number(value);
+    if (!Number.isFinite(size) || size <= 0) return '';
+    if (size >= 1024 * 1024 * 1024) return (size / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+    if (size >= 1024 * 1024) return (size / 1024 / 1024).toFixed(1) + ' MB';
+    if (size >= 1024) return (size / 1024).toFixed(0) + ' KB';
+    return size + ' B';
+  }
+
+  async function pickBrowser(copyIn) {
+    if (!state.hosted || state.preview) return;
+    const mode = browserMode();
+    let chosen = state.browser.selected;
+    if (!chosen) {
+      chosen = state.browser.path;
+      if (!chosen) {
+        dom.browserHint.textContent = strings('browseNeedPick', 'Pick a file or folder first.');
+        return;
+      }
+      if (mode === 'file') {
+        dom.browserHint.textContent = strings('browseNeedFile', 'Pick a file first.');
+        return;
+      }
+    }
+    let target = chosen;
+    if (copyIn) {
+      dom.browserHint.textContent = strings('copying', 'Copying…');
+      try {
+        const result = await host().runAction('copyin', { lang: state.lang, path: chosen });
+        target = String(result.path || chosen);
+      } catch (error) {
+        dom.browserHint.textContent = error && error.message ? String(error.message) : String(error);
+        return;
+      }
+    }
+    if (state.browser.fieldId) {
+      state.values[state.browser.fieldId] = target;
+      renderFields();
+      saveDraft();
+    }
+    closeBrowser();
+  }
+
+
+  async function loadUi() {
+    if (!state.hosted) return;
+    const ui = await host().runAction('labels', { lang: state.lang });
+    if (!ui || typeof ui !== 'object') throw new Error('ui payload missing');
+    state.ui = ui;
+    (ui.fields || []).forEach(function (field) {
+      if (!Object.prototype.hasOwnProperty.call(state.values, field.id)) {
+        state.values[field.id] = field.default !== undefined ? field.default : (field.type === 'switch' ? false : '');
+      }
+    });
+  }
+
+  async function loadDraft() {
+    if (!state.hosted || !state.pluginId) return;
+    try {
+      const saved = await host().getStorage('draft@' + state.pluginId, null);
+      if (saved && typeof saved === 'object' && saved.values && typeof saved.values === 'object') {
+        Object.keys(saved.values).forEach(function (key) {
+          state.values[key] = saved.values[key];
+        });
+      }
+    } catch (err) { /* 草稿读不到就用默认值 */ }
+  }
+
+  async function runAction(id) {
+    if (!state.hosted || state.preview || state.busy) return;
+    state.busy = id;
+    renderActions();
+    try {
+      const payload = {};
+      Object.keys(state.values).forEach(function (key) { payload[key] = state.values[key]; });
+      payload.lang = state.lang;
+      const result = await host().runAction(id, payload);
+      if (result && typeof result === 'object' && result.values && typeof result.values === 'object') {
+        Object.keys(result.values).forEach(function (key) { state.values[key] = result.values[key]; });
+        renderFields();
+      }
+      if (result && typeof result === 'object' && result.reloadUi === true) {
+        await loadUi();
+        render();
+      }
+      showResult(result, false);
+      setNotice('', false);
+      if (id === 'start' || id === 'probe' || id === 'chat') startLive();
+    } catch (error) {
+      const text = error && error.message ? String(error.message) : String(error);
+      showResult(text, true);
+      setNotice(text, true);
+    } finally {
+      state.busy = '';
+      renderActions();
+    }
+  }
+
+  async function changeLang(lang) {
+    if (LANGS.indexOf(lang) < 0 || lang === state.lang) return;
+    state.lang = lang;
+    dom.lang.value = lang;
+    if (state.hosted && !state.preview) {
+      try {
+        const promise = host().setStorage('lang', lang);
+        if (promise && typeof promise.catch === 'function') promise.catch(function () {});
+      } catch (err) { /* ignore */ }
+      try {
+        await loadUi();
+        render();
+        setNotice('', false);
+        dom.result.textContent = strings('empty', '—');
+      } catch (error) {
+        setNotice(error && error.message ? String(error.message) : String(error), true);
+      }
+    } else {
+      render();
+    }
+    saveDraft();
+  }
+
+  async function boot() {
+    const runtime = host();
+    state.hosted = Boolean(runtime && typeof runtime.runAction === 'function');
+    state.preview = !state.hosted;
+
+    if (state.hosted) {
+      try {
+        const ctx = await runtime.getContext();
+        state.ctx = ctx || null;
+        if (ctx && ctx.plugin) {
+          state.pluginId = String(ctx.plugin.id || '');
+          applyTheme(ctx.themeVariables);
+        }
+      } catch (err) { /* 上下文拿不到也能继续 */ }
+
+      try {
+        const savedLang = await runtime.getStorage('lang', null);
+        if (typeof savedLang === 'string' && LANGS.indexOf(savedLang) >= 0) state.lang = savedLang;
+      } catch (err) { /* 用默认语言 */ }
+      dom.lang.value = state.lang;
+
+      try {
+        await loadDraft();
+        await loadUi();
+      } catch (error) {
+        setNotice(strings('loadFailed', 'Failed to load plugin UI.') + ' ' + (error && error.message ? error.message : error), true);
+      }
+      render();
+    } else {
+      dom.lang.value = state.lang;
+      render();
+    }
+
+    window.addEventListener('xb-svcb-host-event', function (event) {
+      const detail = event && event.detail;
+      if (detail && detail.name === 'themeChanged' && detail.payload) {
+        applyTheme(detail.payload.variables);
+      }
+    });
+  }
+
+  dom.lang.addEventListener('change', function () { void changeLang(dom.lang.value); });
+  dom.clear.addEventListener('click', function () { showResult('', false); });
+
+  dom.browserClose.addEventListener('click', closeBrowser);
+  dom.browserCancel.addEventListener('click', closeBrowser);
+  dom.browserPick.addEventListener('click', function () { void pickBrowser(false); });
+  dom.browserCopy.addEventListener('click', function () { void pickBrowser(true); });
+  dom.browserRefresh.addEventListener('click', function () { void loadDir(state.browser.path); });
+  dom.browserGo.addEventListener('click', function () { void loadDir(dom.browserPath.value); });
+  dom.browserPath.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); void loadDir(dom.browserPath.value); }
+  });
+  dom.browserUp.addEventListener('click', function () {
+    const path = state.browser.path;
+    if (!path) return;
+    const parts = path.replace(/\\/g, '/').replace(/\/+$/, '').split('/');
+    if (parts.length <= 1) { void loadDir(''); return; }
+    parts.pop();
+    void loadDir(parts.join('\\'));
+  });
+  dom.dialog.addEventListener('click', function (event) {
+    if (event.target === dom.dialog) closeBrowser();
+  });
+
+  void boot();
+})();
+</script>
+</body>
+</html>
