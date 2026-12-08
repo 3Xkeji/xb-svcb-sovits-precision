@@ -1653,3 +1653,41 @@ def live(ctx: PluginContext, values: dict[str, Any]) -> dict[str, Any]:
         "log": _tail(folder / "converter.log", 2000),
         "message": str(data.get("message") or ""),
     }
+
+
+@plugin.on_disable
+def on_disable(ctx: PluginContext) -> None:
+    """禁用插件时结束仍在跑的后台任务，避免留下 python 进程。"""
+    try:
+        job_id = str(ctx.config.get("last_job") or "") or _latest_job(ctx)
+    except Exception:  # noqa: BLE001
+        return
+    if not job_id:
+        return
+    try:
+        data = _read_json(_status_path(ctx, job_id))
+    except Exception:  # noqa: BLE001
+        return
+    if str(data.get("state") or "") not in ("queued", "running"):
+        return
+    pid = int(data.get("pid") or 0)
+    if not pid or not _pid_alive(pid):
+        return
+    try:
+        subprocess.run(
+            ["taskkill", "/PID", str(pid), "/T", "/F"],
+            capture_output=True,
+            timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    try:
+        _merge_status(
+            _status_path(ctx, job_id),
+            state="cancelled",
+            stage="已结束",
+            message="插件关闭时自动结束。",
+        )
+    except Exception:  # noqa: BLE001
+        pass

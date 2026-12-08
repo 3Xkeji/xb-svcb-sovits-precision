@@ -1,7 +1,7 @@
 {
   "id": "com.xbsvcb.sovits-precision",
   "name": "So-VITS 模型精度转换",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "在 fp32 与 fp16 之间双向切换 So-VITS-SVC 的 model.pth、diff_model.pt 与配置文件；自带页面（三语、文件浏览、实时进度）。创作者：3X科技 · DeepSeek（AI 协作）。",
   "author": "3X科技 · DeepSeek（AI 协作）",
   "runtime": "hybrid",
